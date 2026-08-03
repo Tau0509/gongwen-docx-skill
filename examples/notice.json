@@ -1,0 +1,27 @@
+{
+  "title": "关于开展专项工作的通知",
+  "subtitle": "（试行）",
+  "lead": "为进一步规范工作流程，现就有关事项通知如下。",
+  "body": [
+    {"runs": [{"text": "一是", "bold": true}, {"text": "明确工作责任。各部门要按照职责分工抓好落实。"}]}
+  ],
+  "sections": [
+    {
+      "title": "一、总体要求",
+      "subsections": [
+        {
+          "title": "（一）坚持统筹",
+          "items": [
+            {"title": "1. 加强组织领导", "text": "建立工作机制，明确责任人员。", "inline": true},
+            {"title": "（1）细化任务", "text": "制定任务清单。", "level": 4},
+            {"title": "① 做好记录", "text": "留存过程资料。", "level": 5}
+          ]
+        }
+      ]
+    }
+  ],
+  "attachments": [
+    {"title": "附件1：任务分工表", "paragraphs": ["附件正文内容。"]}
+  ],
+  "signature": {"organization": "某某单位", "date": "2026年8月3日"}
+}
