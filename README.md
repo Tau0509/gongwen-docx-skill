@@ -1,6 +1,6 @@
-# gongwen-docx
+# gongwen-docx-skill
 
-一个生成中文公文正文 Word 文档的 Codex skill。
+本仓库提供名为 `gongwen-docx` 的 Codex skill，用于生成符合指定公文排版要求的中文 Word 文档。
 
 它把结构化 JSON 转换为可编辑的 `.docx`，固定 A4 页面、页边距、页眉页脚距离、28 磅固定行距、首行缩进、中文公文字体、标题层级、附件、落款和双面打印外侧页码。生成器只使用 Python 标准库，不依赖 `python-docx` 或其他第三方包。
 
@@ -13,15 +13,35 @@
 
 本仓库实现的是用户提供的“说明型”正文规范，不自动生成红色版头、发文字号、印章、版记或复杂表格等完整国家标准公文组件。
 
+## 名称与网址
+
+- GitHub 仓库名：`gongwen-docx-skill`
+- GitHub 地址：[https://github.com/Tau0509/gongwen-docx-skill](https://github.com/Tau0509/gongwen-docx-skill)
+- Codex skill 名称：`gongwen-docx`
+- Codex 调用方式：`$gongwen-docx`
+
+仓库名和 skill 名称不同：克隆仓库时使用 `gongwen-docx-skill`，安装后的 skill 目录和调用名使用 `gongwen-docx`。
+
 ## 作为 Codex skill 安装
 
 将仓库克隆到 Codex skill 目录即可：
 
 ```bash
-git clone <repository-url> "${CODEX_HOME:-$HOME/.codex}/skills/gongwen-docx"
+git clone https://github.com/Tau0509/gongwen-docx-skill.git \
+  "${CODEX_HOME:-$HOME/.codex}/skills/gongwen-docx"
 ```
 
 也可以把仓库目录复制到该路径。重新打开 Codex 后，使用 `$gongwen-docx` 调用。
+
+## 让 AI 直接安装
+
+如果使用的 AI 支持安装 Codex skill，直接发送下面这句话即可：
+
+> 请为我安装 `gongwen-docx` skill。GitHub 仓库地址是：https://github.com/Tau0509/gongwen-docx-skill
+
+安装完成后，使用下面的方式调用：
+
+> 使用 `$gongwen-docx` 按公文格式生成一个可编辑的 Word 文档。
 
 ## 直接生成 Word
 
