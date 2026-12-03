@@ -11,9 +11,9 @@ description: Generate editable Chinese official-document Word files (.docx) from
 
 ## 安装与字体检查
 
-安装或更新时，在仓库根目录运行 `python3 install.py`（Windows 可用 `py -3 install.py`）。安装器将技能放入当前用户的 Codex 技能目录，并在目标机检查操作系统、处理器架构、Python 版本和五种规范字体。直接复制技能的安装工具可在复制后运行 `python3 <skill-dir>/scripts/gongwen_fonts.py`。生成器每次生成时也会检查，因此首次使用和增删字体后均可自动适配。
+**先检测字体，再安装。** 在目标电脑上逐项查找五种用途的规范字体。原名缺失时，依次查找同一字体的其他登记名称、已列入候选的同类字体。只有五项全部有匹配才可安装或更新。任一项找不到，或无法读取系统字体列表，就停止并告诉用户缺项或原因。
 
-检查以系统登记的字体家族名为准，依次选择规范原名、同一字体的异名和同类替代字体。例如，机器只有仿宋_GB2312 时，正文会写入“仿宋_GB2312”，报告标记为“同类替代”。各用途的选择记录在技能目录的 `fonts.local.json`。缺少合适字体或系统字体列表无法读取时，保留相应的规范名称并报告缺项或错误。
+将仓库克隆到技能目录之外，在仓库根目录运行 `python3 install.py`（Windows 可用 `py -3 install.py`）。安装器先报告系统、架构、Python 版本和字体结果，检查通过后才写入技能和 `fonts.local.json`。使用其他安装工具时，先在源码目录运行 `python3 scripts/gongwen_fonts.py --preflight`，仅退出码为 0 时才执行复制。例如，正文只有仿宋_GB2312 时，该项可通过，检查结果标为“同类替代”。生成器继续按各用途选中的实际名称写入 Word。
 
 ## 工作流
 

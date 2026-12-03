@@ -29,9 +29,5 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Compile skill scripts
         run: python -m compileall -q scripts install.py
-      - name: Run tests
-        run: python -m unittest discover -s tests -v
-      - name: Install and generate with native fonts
-        run: |
-          python install.py --dest "${{ runner.temp }}/gongwen-docx"
-          python "${{ runner.temp }}/gongwen-docx/scripts/create_gongwen_docx.py" --input examples/notice.json --output "${{ runner.temp }}/notice.docx"
+      - name: Test font preflight, native installation and document generation
+        run: python -m unittest discover -s tests -vb

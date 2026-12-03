@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import platform
@@ -52,7 +53,7 @@ RULES = {
 }
 
 STATUS = {"exact": "规范原名", "alias": "同字体异名", "substitute": "同类替代",
-          "missing": "缺失，保留规范名", "unverified": "未能检查，保留规范名"}
+          "missing": "无合适字体", "unverified": "未能检查"}
 
 MAC_FAMILIES = """
 ObjC.import('AppKit')
@@ -189,9 +190,25 @@ def describe(report):
                  f"同类替代 {counts['substitute']}，无合适字体 {counts['missing']}，"
                  f"未能检查 {counts['unverified']}。")
     for required, choice in report["fonts"].items():
-        lines.append(f"{RULES[required].usage}  {required} → {choice['name']} "
-                     f"（{STATUS[choice['status']]}）")
+        label = f"{RULES[required].usage}  {required}"
+        if choice["status"] in ("exact", "alias", "substitute"):
+            label += f" → {choice['name']}"
+        lines.append(f"{label}（{STATUS[choice['status']]}）")
     return "\n".join(lines)
+
+
+def preflight():
+    """Inspect this host without writing a profile or touching the destination."""
+    report = inspect_system()
+    print(describe(report), file=sys.stderr)
+    if "error" in report:
+        print("无法核实本机字体，已停止安装。请恢复系统字体列表的读取后重试。", file=sys.stderr)
+        return report, 2
+    if any(choice["status"] not in ("exact", "alias", "substitute")
+           for choice in report["fonts"].values()):
+        print("字体未配齐，已停止安装。请补齐上面缺项对应的字体后重试。", file=sys.stderr)
+        return report, 1
+    return report, 0
 
 
 def check_fonts(*, verbose=False):
@@ -208,4 +225,9 @@ def check_fonts(*, verbose=False):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--preflight", action="store_true",
+                        help="只检查安装条件。五种用途均可用时返回 0，不写配置")
+    if parser.parse_args().preflight:
+        raise SystemExit(preflight()[1])
     raise SystemExit(1 if "error" in check_fonts(verbose=True) else 0)
