@@ -24,20 +24,21 @@
 
 ## 作为 Codex skill 安装
 
-将仓库克隆到 Codex skill 目录即可：
+需要 Python 3.9 或更高版本。克隆仓库后，在目标电脑运行安装器。
 
 ```bash
-git clone https://github.com/Tau0509/gongwen-docx-skill.git \
-  "${CODEX_HOME:-$HOME/.codex}/skills/gongwen-docx"
+git clone https://github.com/Tau0509/gongwen-docx-skill.git
+cd gongwen-docx-skill
+python3 install.py
 ```
 
-也可以把仓库目录复制到该路径。重新打开 Codex 后，使用 `$gongwen-docx` 调用。
+Windows 可使用 `py -3 install.py`。安装器默认写入 `~/.codex/skills/gongwen-docx`，也会遵循 `CODEX_HOME`。用 `--dest <技能目录>` 可以指定其他位置。在已有仓库中更新代码后，再运行同一条安装命令即可同步技能并重查字体。重新打开 Codex 后可用 `$gongwen-docx` 调用。
 
 ## 让 AI 直接安装
 
 如果使用的 AI 支持安装 Codex skill，直接发送下面这句话即可：
 
-> 请为我安装 `gongwen-docx` skill。GitHub 仓库地址是：https://github.com/Tau0509/gongwen-docx-skill
+> 请从 https://github.com/Tau0509/gongwen-docx-skill 安装 gongwen-docx，运行仓库的 install.py，并告诉我哪些规范字体齐全、哪些使用了同类替代。
 
 安装完成后，使用下面的方式调用：
 
@@ -80,18 +81,22 @@ unzip -t notice.docx
 
 ## 开发与验证
 
-需要 Python 3.10 或更高版本。运行本地测试：
+运行本地测试：
 
 ```bash
 python3 -m unittest discover -s tests -v
-python3 -m py_compile scripts/create_gongwen_docx.py
+python3 -m compileall -q scripts install.py
 ```
 
 GitHub Actions 会在推送和 Pull Request 时运行同样的检查。
 
-## 字体提示
+## 字体检查
 
-文档会写入“方正小标宋_GBK”“方正黑体_GBK”“方正楷体_GBK”“方正仿宋_GBK”和 Times New Roman 字体名。若目标机器没有方正字体，Word 会发生字体替代；最终打印前应在目标环境安装字体并复核分页。
+规范指定方正小标宋_GBK、方正黑体_GBK、方正楷体_GBK、方正仿宋_GBK 和 Times New Roman。安装器报告操作系统、架构、Python 版本和每种字体的匹配结果。macOS 从 AppKit、Windows 从系统字体集合、Linux 通过 `fc-list`（fontconfig）读取已安装的字体家族。
+
+安装结果写入技能目录的 `fonts.local.json`。同一字体以其他家族名登记时，Word 使用实际名称。遇到其他版本或同类字体，会列出选中的替代字体。比如仿宋_GB2312 可以用于正文，检查结果会标明方正仿宋_GBK 仍待补齐。无合适候选时保留规范名并提示缺项。文档按名称引用字体，在另一台电脑上打开或打印 Word 文件时，也需在那台电脑上安装对应字体。
+
+如需单独复查，在技能目录运行 `python3 scripts/gongwen_fonts.py`。直接复制技能后，生成第一份文档时也会自动检查。此后每次生成都会重新读取本机字体，安装原版字体后再生成即可采用原版。
 
 ## 许可证
 

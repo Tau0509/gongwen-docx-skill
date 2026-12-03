@@ -9,6 +9,12 @@ description: Generate editable Chinese official-document Word files (.docx) from
 
 将用户提供的公文内容整理成结构化 JSON，调用 `scripts/create_gongwen_docx.py` 生成可编辑 `.docx`。版式依据 `references/format.md`；该参考文件来自用户提供的《说明型》排版说明及示例。
 
+## 安装与字体检查
+
+安装或更新时，在仓库根目录运行 `python3 install.py`（Windows 可用 `py -3 install.py`）。安装器将技能放入当前用户的 Codex 技能目录，并在目标机检查操作系统、处理器架构、Python 版本和五种规范字体。直接复制技能的安装工具可在复制后运行 `python3 <skill-dir>/scripts/gongwen_fonts.py`。生成器每次生成时也会检查，因此首次使用和增删字体后均可自动适配。
+
+检查以系统登记的字体家族名为准，依次选择规范原名、同一字体的异名和同类替代字体。例如，机器只有仿宋_GB2312 时，正文会写入“仿宋_GB2312”，报告标记为“同类替代”。各用途的选择记录在技能目录的 `fonts.local.json`。缺少合适字体或系统字体列表无法读取时，保留相应的规范名称并报告缺项或错误。
+
 ## 工作流
 
 1. 提取内容结构：标题、副标题、帽段、正文段落、一级至五级标题、附件和落款。保留用户的事实、数字和段落顺序，不擅自补写政策内容。
@@ -22,7 +28,7 @@ description: Generate editable Chinese official-document Word files (.docx) from
    ```
 
 5. 用 `unzip -t <output.docx>` 检查压缩包完整性，并用 XML 检查页边距、页脚引用和段落格式。能使用 Word 或 LibreOffice 预览时，再做一次视觉检查。
-6. 向用户交付 `.docx`，说明字体名称按规范写入；若本机没有方正字体，Word 可能显示替代字体，应提醒用户在最终打印环境安装字体后复核分页。
+6. 交付 `.docx` 时，根据本机字体检查结果说明使用了哪些替代字体，以及哪些字体仍待补齐。需要严格按指定版本打印时，在装齐规范字体后重新生成并复核分页。
 
 ## 输入结构
 
@@ -65,7 +71,7 @@ description: Generate editable Chinese official-document Word files (.docx) from
 
 ## 版式约束
 
-按照 `references/format.md` 执行。生成器已固定 A4、上下左右页边距、页眉页脚距离、行距、首行缩进、字体、字号和双面打印外侧页码。不要通过 Markdown 星号、空格堆叠或手动换行模拟这些格式；让脚本写入 OOXML 段落和字符属性。
+按照 `references/format.md` 执行。生成器按规范设置页面、段落、字号和双面打印外侧页码，并将本机选定的字体名写入正文、默认样式和奇偶页页脚。
 
 ## 边界
 

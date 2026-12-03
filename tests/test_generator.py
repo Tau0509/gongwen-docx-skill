@@ -3,6 +3,7 @@ import json
 import tempfile
 import unittest
 import zipfile
+from xml.dom.minidom import parseString
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
@@ -46,10 +47,16 @@ class GeneratorTest(unittest.TestCase):
         }
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp) / "notice.docx"
-            self.generator.create_docx(data, output)
+            # Check the specified layout independently of the fonts on the test host.
+            self.generator.create_docx(data, output, font_names={})
             with zipfile.ZipFile(output) as archive:
                 for name in archive.namelist():
                     ET.fromstring(archive.read(name))
+                # Writer must be able to discover the document and its font-bearing parts.
+                for name in ("[Content_Types].xml", "_rels/.rels", "word/_rels/document.xml.rels"):
+                    root = parseString(archive.read(name)).documentElement
+                    self.assertIsNone(root.prefix)
+                    self.assertIn(root.namespaceURI, (self.generator.CT, self.generator.REL))
                 document = ET.fromstring(archive.read("word/document.xml"))
                 paragraphs = document.findall(f".//{{{W}}}body/{{{W}}}p")
                 texts = ["".join(t.text or "" for t in p.findall(f".//{{{W}}}t")) for p in paragraphs]

@@ -15,6 +15,16 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 from xml.etree import ElementTree as ET
 
+if __package__:
+    from . import gongwen_fonts
+else:
+    # File-based importers do not automatically add the script's directory.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    try:
+        import gongwen_fonts
+    finally:
+        sys.path.pop(0)
+
 
 W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
@@ -54,11 +64,11 @@ def sub(parent: ET.Element, name: str, **attrs: str) -> ET.Element:
     return node
 
 
-FONT_FANGSONG = "方正仿宋_GBK"
-FONT_HEITI = "方正黑体_GBK"
-FONT_KAITI = "方正楷体_GBK"
-FONT_TITLE = "方正小标宋_GBK"
-FONT_LATIN = "Times New Roman"
+FONT_FANGSONG = gongwen_fonts.FONT_FANGSONG
+FONT_HEITI = gongwen_fonts.FONT_HEITI
+FONT_KAITI = gongwen_fonts.FONT_KAITI
+FONT_TITLE = gongwen_fonts.FONT_TITLE
+FONT_LATIN = gongwen_fonts.FONT_LATIN
 
 SIZE_TITLE = "44"  # 二号，22 pt
 SIZE_BODY = "32"   # 三号，16 pt
@@ -216,7 +226,7 @@ def add_item(body: ET.Element, item) -> None:
             add_content_paragraphs(body, [text])
 
 
-def footer_xml(alignment: str) -> bytes:
+def footer_xml(alignment: str, font_names=None) -> bytes:
     root = elem("w:ftr")
     p = sub(root, "w:p")
     p.append(paragraph_properties(first_line=False, alignment=alignment,
@@ -236,10 +246,10 @@ def footer_xml(alignment: str) -> bytes:
     run = sub(p, "w:r")
     sub(run, "w:fldChar", **{"w:fldCharType": "end"})
     append_run(p, " —", FONT_LATIN, SIZE_FOUR)
-    return xml_bytes(root)
+    return xml_bytes(root, font_names)
 
 
-def styles_xml() -> bytes:
+def styles_xml(font_names=None) -> bytes:
     root = elem("w:styles")
     defaults = sub(root, "w:docDefaults")
     rpr_default = sub(defaults, "w:rPrDefault")
@@ -255,7 +265,7 @@ def styles_xml() -> bytes:
                                     "w:styleId": "Normal"})
     sub(normal, "w:name", **{"w:val": "Normal"})
     sub(normal, "w:qFormat")
-    return xml_bytes(root)
+    return xml_bytes(root, font_names)
 
 
 def settings_xml() -> bytes:
@@ -267,7 +277,7 @@ def settings_xml() -> bytes:
     return xml_bytes(root)
 
 
-def document_xml(data: dict) -> bytes:
+def document_xml(data: dict, font_names=None) -> bytes:
     root = elem("w:document")
     body = sub(root, "w:body")
     title = data.get("title")
@@ -307,11 +317,12 @@ def document_xml(data: dict) -> bytes:
                              "w:gutter": "0"})
     sub(sect, "w:cols", **{"w:space": "0"})
     sub(sect, "w:docGrid", **{"w:type": "linesAndChars", "w:linePitch": LINE_BODY})
-    return xml_bytes(root)
+    return xml_bytes(root, font_names)
 
 
 def document_rels_xml() -> bytes:
-    root = ET.Element("{" + REL + "}Relationships")
+    # Writer's DOCX importer expects the package parts to use a default namespace.
+    root = ET.Element("Relationships", xmlns=REL)
     relationships = [
         ("rIdStyles", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles", "styles.xml"),
         ("rIdSettings", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings", "settings.xml"),
@@ -319,27 +330,26 @@ def document_rels_xml() -> bytes:
         ("rIdFooterDefault", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer", "footer2.xml"),
     ]
     for rid, typ, target in relationships:
-        ET.SubElement(root, "{" + REL + "}Relationship", Id=rid, Type=typ, Target=target)
+        ET.SubElement(root, "Relationship", Id=rid, Type=typ, Target=target)
     return xml_bytes(root)
 
 
 def package_rels_xml() -> bytes:
-    root = ET.Element("{" + REL + "}Relationships")
+    root = ET.Element("Relationships", xmlns=REL)
     values = [
         ("rIdDocument", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument", "word/document.xml"),
         ("rIdCore", "http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties", "docProps/core.xml"),
         ("rIdApp", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties", "docProps/app.xml"),
     ]
     for rid, typ, target in values:
-        ET.SubElement(root, "{" + REL + "}Relationship", Id=rid, Type=typ, Target=target)
+        ET.SubElement(root, "Relationship", Id=rid, Type=typ, Target=target)
     return xml_bytes(root)
 
 
 def content_types_xml() -> bytes:
-    root = ET.Element("{http://schemas.openxmlformats.org/package/2006/content-types}Types")
-    ct = "http://schemas.openxmlformats.org/package/2006/content-types"
-    ET.SubElement(root, "{" + ct + "}Default", Extension="rels", ContentType="application/vnd.openxmlformats-package.relationships+xml")
-    ET.SubElement(root, "{" + ct + "}Default", Extension="xml", ContentType="application/xml")
+    root = ET.Element("Types", xmlns=CT)
+    ET.SubElement(root, "Default", Extension="rels", ContentType="application/vnd.openxmlformats-package.relationships+xml")
+    ET.SubElement(root, "Default", Extension="xml", ContentType="application/xml")
     overrides = {
         "/word/document.xml": "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml",
         "/word/styles.xml": "application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml",
@@ -350,7 +360,7 @@ def content_types_xml() -> bytes:
         "/docProps/app.xml": "application/vnd.openxmlformats-officedocument.extended-properties+xml",
     }
     for part, typ in overrides.items():
-        ET.SubElement(root, "{" + ct + "}Override", PartName=part, ContentType=typ)
+        ET.SubElement(root, "Override", PartName=part, ContentType=typ)
     return xml_bytes(root)
 
 
@@ -368,20 +378,30 @@ def app_xml() -> bytes:
     return xml_bytes(root)
 
 
-def xml_bytes(root: ET.Element) -> bytes:
+def xml_bytes(root: ET.Element, font_names=None) -> bytes:
+    if font_names:
+        slots = [qn("w:" + name) for name in ("ascii", "hAnsi", "eastAsia", "cs")]
+        for fonts in root.iter(qn("w:rFonts")):
+            for slot in slots:
+                original = fonts.get(slot)
+                if original in font_names:
+                    fonts.set(slot, font_names[original])
     return b'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' + ET.tostring(root, encoding="utf-8")
 
 
-def create_docx(data: dict, output: Path) -> None:
+def create_docx(data: dict, output: Path, *, font_names=None) -> None:
+    if font_names is None:
+        choices = gongwen_fonts.check_fonts()["fonts"]
+        font_names = {required: choice["name"] for required, choice in choices.items()}
     parts = {
         "[Content_Types].xml": content_types_xml(),
         "_rels/.rels": package_rels_xml(),
-        "word/document.xml": document_xml(data),
+        "word/document.xml": document_xml(data, font_names),
         "word/_rels/document.xml.rels": document_rels_xml(),
-        "word/styles.xml": styles_xml(),
+        "word/styles.xml": styles_xml(font_names),
         "word/settings.xml": settings_xml(),
-        "word/footer1.xml": footer_xml("left"),
-        "word/footer2.xml": footer_xml("right"),
+        "word/footer1.xml": footer_xml("left", font_names),
+        "word/footer2.xml": footer_xml("right", font_names),
         "docProps/core.xml": core_xml(str(data.get("title", "公文"))),
         "docProps/app.xml": app_xml(),
     }

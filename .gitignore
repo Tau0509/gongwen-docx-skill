@@ -7,3 +7,5 @@ venv/
 *.zip
 .coverage
 .pytest_cache/
+fonts.local.json
+.gongwen-fonts-*

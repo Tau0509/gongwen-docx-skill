@@ -6,16 +6,28 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        python-version: ["3.10", "3.11", "3.12"]
+        os: [ubuntu-latest]
+        python-version: ["3.9", "3.10", "3.11", "3.12"]
+        include:
+          - os: macos-latest
+            python-version: "3.12"
+          - os: windows-latest
+            python-version: "3.12"
+    env:
+      PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Compile generator
-        run: python -m py_compile scripts/create_gongwen_docx.py
+      - name: Compile skill scripts
+        run: python -m compileall -q scripts install.py
       - name: Run tests
         run: python -m unittest discover -s tests -v
+      - name: Install and generate with native fonts
+        run: |
+          python install.py --dest "${{ runner.temp }}/gongwen-docx"
+          python "${{ runner.temp }}/gongwen-docx/scripts/create_gongwen_docx.py" --input examples/notice.json --output "${{ runner.temp }}/notice.docx"
